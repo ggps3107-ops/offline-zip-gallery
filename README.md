@@ -26,3 +26,5 @@ Repository Settings → Pages → Build and deployment에서 Deploy from a branc
 
 ## 지원 범위
 현재는 ZIP 안의 비암호화 WEBP 이미지와 일반 ZIP 압축 방식(Stored/Deflate)을 지원합니다. ZIP64, 암호화 ZIP, 다른 이미지 형식은 지원하지 않습니다. Android Chrome 최신 버전을 권장합니다.
+
+Deployment workflow permissions updated.
