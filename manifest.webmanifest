@@ -1,0 +1,1 @@
+{"name":"WEBP 책장","short_name":"WEBP 책장","description":"ZIP 속 WEBP 이미지를 오프라인에서 보는 개인 갤러리","start_url":"./","scope":"./","display":"standalone","background_color":"#111318","theme_color":"#111318","lang":"ko","icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
