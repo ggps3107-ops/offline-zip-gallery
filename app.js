@@ -1,7 +1,8 @@
-const DB_NAME="webp-bookshelf-v1",DB_VERSION=2;let db,dbReady,books=[],folders=[],activeFolderId=null,activeBook=null,pageIndex=0,toastTimer;const $=id=>document.getElementById(id),homeView=$("homeView"),readerView=$("readerView"),zipInput=$("zipInput");
+const DB_NAME="webp-bookshelf-v1",DB_VERSION=2;let db,dbReady,books=[],folders=[],activeFolderId=null,activeBook=null,pageIndex=0,toastTimer,folderCoverUrls=[];const $=id=>document.getElementById(id),homeView=$("homeView"),readerView=$("readerView"),zipInput=$("zipInput");
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("books"))d.createObjectStore("books",{keyPath:"id"});if(!d.objectStoreNames.contains("pages"))d.createObjectStore("pages",{keyPath:"id"});if(!d.objectStoreNames.contains("folders"))d.createObjectStore("folders",{keyPath:"id"})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}function done(tx){return new Promise((res,rej)=>{tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}function req(r){return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}function id(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2)}function notify(s){const e=$("toast");e.textContent=s;e.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove("show"),2600)}function busy(on,title="ZIP을 읽는 중…",detail="잠시만 기다려 주세요."){$("busy").classList.toggle("hidden",!on);$("busyTitle").textContent=title;$("busyDetail").textContent=detail}function bytes(n){return n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(1)+" MB"}
 async function loadBooks(){const tx=db.transaction(["books","folders"],"readonly");const bookReq=req(tx.objectStore("books").getAll()),folderReq=req(tx.objectStore("folders").getAll());[books,folders]=await Promise.all([bookReq,folderReq]);books.sort((a,b)=>b.createdAt-a.createdAt);folders.sort((a,b)=>a.createdAt-b.createdAt);renderBooks();try{const e=await navigator.storage?.estimate?.();if(e)$("storageText").textContent="사용 "+bytes(e.usage||0)}catch{}}
 function renderBooks(){
+for(const url of folderCoverUrls)URL.revokeObjectURL(url);folderCoverUrls=[];
 $("bookCount").textContent=books.length+"권";
 const folderSection=$("folderSection"),folderList=$("folderList"),folderHeading=$("folderHeading"),folderBack=$("folderBack");
 folderList.innerHTML="";
@@ -14,8 +15,9 @@ folderBack.onclick=()=>{activeFolderId=null;renderBooks()};
 if(!activeFolderId){
 for(const f of folders){
 const card=document.createElement("div");card.className="folder-card";
-const open=document.createElement("button");open.className="folder-open";open.innerHTML='<span class="folder-symbol">▰</span><span class="folder-name"></span><span class="folder-count"></span><span class="folder-chevron">›</span>';
-open.querySelector(".folder-name").textContent=f.name;open.querySelector(".folder-count").textContent=books.filter(b=>b.folderId===f.id).length+"권";open.onclick=()=>{activeFolderId=f.id;renderBooks()};
+const open=document.createElement("button");open.className="folder-open";open.innerHTML='<span class="folder-thumb"><span class="folder-symbol">▰</span></span><span class="folder-name"></span><span class="folder-count"></span><span class="folder-chevron">›</span>';
+const folderBooks=books.filter(b=>b.folderId===f.id).sort((a,b)=>a.createdAt-b.createdAt);const firstBook=folderBooks[0];if(firstBook?.cover){const thumb=document.createElement("img");thumb.src=URL.createObjectURL(firstBook.cover);folderCoverUrls.push(thumb.src);thumb.alt=firstBook.name+" 첫 페이지";open.querySelector(".folder-thumb").replaceChildren(thumb)}
+open.querySelector(".folder-name").textContent=f.name;open.querySelector(".folder-count").textContent=folderBooks.length+"권";open.onclick=()=>{activeFolderId=f.id;renderBooks()};
 const menu=document.createElement("button");menu.className="folder-menu";menu.textContent="⋯";menu.setAttribute("aria-label",f.name+" 폴더 메뉴");menu.onclick=()=>folderActions(f);
 card.append(open,menu);folderList.append(card)
 }
